@@ -1,0 +1,607 @@
+---
+title: "Perceived Determinants of Diet Quality Among College Students in New York"
+subtitle: "A Mixed-Methods Study"
+date: 11.24.2026            #the date you submit, written MM.DD.YYYY
+date-format: "MM.DD.YYYY"
+author:
+  - name: "Elizabeth Chan"
+    email: echan35@binghamton.edu 
+    affiliation: 
+      - name: Binghamton University
+    attributes:
+      corresponding: true
+abstract: |
+    Food insecurity is a prevalent public health issue that disproportionately affects college students, compromising their physical health, mental health, and academic performance. While a person’s diet is often viewed as the result of personal eating choices, food insecurity and diet quality are heavily shaped by systemic factors including racial discrimination and economic disparities. This mixed-methods study aims to explore how perceptions of the factors that shape diet quality vary based on social status, food security, and diet quality—a gap in existing research. Data were collected via Qualtrics surveys taken by Binghamton University students before and after attending an educational presentation about food insecurity and food assistance resources. The final sample size was N = 48. Conventional content analysis of participants’ perceived diet quality determinants were coded in NVivo, and the code frequencies were compared between subgroups. Quantitative data about pretest-posttest changes in participants’ perceived importance of six diet factors were analyzed in RStudio using the Wilcoxon signed-rank test. A convergent mixed-methods design and merging were used to integrate the two strands. Socioeconomic status, food costs, accessibility, and personal behaviors and attitudes received the most perceived importance in shaping diet quality. Perceived importance of systemic factors like racial discrimination and socioeconomic status increased significantly from pretest to posttest. The results highlight possible at-risk groups for lower awareness of diet factors and the potential of an educational intervention in increasing such awareness. Future work may examine a larger college sample to better measure pretest-posttest changes and perception variations between groups.
+keywords:
+  - food insecurity
+  - college students
+  - eating behaviors
+  - diet determinant perceptions
+  - social determinants of health
+bibliography: references.bib   # your Zotero export (Citations & Refs)
+csl: apa.csl                   # APA 7th style file (Citations & Refs)
+format: 
+  html:
+    toc: true
+    toc-depth: 3
+    number-sections: true
+    fig-width: 8
+    fig-height: 5
+    code-fold: false
+    code-overflow: wrap
+    embed-resources: true
+    theme: cosmo
+  pdf:
+    toc: true
+    number-sections: true
+    colorlinks: true
+    fig-width: 6
+    fig-height: 4
+    geometry:
+      - top=1in
+      - bottom=1in
+      - left=1in
+      - right=1in
+---
+
+```{r}
+#| label: load-library
+#| message: false
+#| warning: false
+
+## IMPORT
+library(readxl)    # read in xlsx files
+
+## TIDY + TRANSFORM + VISUALIZE
+library(tidyverse) # loads tidyr, dplyr, ggplot2, and more
+library(naniar)    # replace -99 with NA
+library(psych)     # composite scores, reliability, and descriptive stats
+library(see)       # geom_violinhalf() for the raincloud
+library(rstatix)   # effect size for Wilcoxon signed-rank test
+library(ggbeeswarm) # separates overlapping data points in violin plots
+
+## COMMUNICATE
+library(knitr)     # tables
+
+#source: The Quantitative Playbook for R (McCarty, 2026), R Packages
+#explanation: loading R packages
+```
+
+```{r}
+#| label: import-data
+
+mydata <- read_excel("data/mydata.xlsx")
+
+#source: The Quantitative Playbook for R (McCarty, 2026), Import Data Once
+#explanation: importing survey data from Excel
+```
+
+```{r}
+#| label: long-data
+
+long_raw <- tibble(
+  PASSWORD = c("512", "aaron04", "chloe22", "daisy25", "DINO12", "Dog31", "DrthKratos10", "duckman07", "gigi25", "jan25", "Juju05", "KingJessie", "petal2141", "Puppy19", "sammy05", "Sean123", "Steggy02", "vidyaravi1", "waddles02",
+                "512", "aaron04", "chloe22", "daisy25", "DINO12", "Dog31", "DrthKratos10", "duckman07", "gigi25", "jan25", "Juju05", "KingJessie", "petal2141", "Puppy19", "sammy05", "sean123", "Steggy02", "vidyaravi1", "waddles02"),
+  TIME = c(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+                1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+  DIETFACTOR1 = c(4, 5, 4, 5, 5, 3, 5, 5, 5, 5, 4, 3, 5, 5, 4, 5, 4, 5, 5,
+                5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5),
+  DIETFACTOR2 = c(5, 4, 3, 5, 4, 5, 5, 2, 5, 5, 4, 4, 4, 4, 5, 5, 3, 4, 4,
+                4, 5, 3, 5, 4, 4, 5, 4, 5, 5, 5, 3, 4, 3, 5, 4, 3, 5, 4),
+  DIETFACTOR3 = c(4, 4, 2, 4, 4, 4, 3, 4, 5, 4, 4, 4, 4, 2, 2, 3, 5, 5, 4,
+                4, 5, 4, 5, 5, 4, 5, 4, 5, 4, 5, 4, 4, 4, 3, 4, 4, 5, 4),
+  DIETFACTOR4 = c(4, 5, 4, 4, 3, 3, 4, 3, 5, 3, 4, 3, 4, 3, 5, 3, 3, 4, 4,
+                4, 5, 3, 4, 3, 4, 3, 3, 5, 3, 5, 2, 4, 3, 5, 4, 4, 5, 4),
+  DIETFACTOR5 = c(3, 3, 3, 4, 2, 3, 1, 1, 4, 2, 3, 3, 4, 5, 1, 1, 5, 4, 2,
+                4, 5, 4, 5, 4, 4, 1, 5, 5, 2, 5, 3, 4, 5, 2, 2, 5, 5, 4),
+  DIETFACTOR6 = c(3, 4, 5, 4, 3, 4, 3, 3, 5, 5, 4, 5, 5, 5, 4, 5, 5, 4, 4,
+                4, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5))
+
+long_data <- long_raw |>
+  mutate(PASSWORD = tolower(trimws(PASSWORD)),
+         TIME = factor(TIME, levels = c(0, 1), labels = c("PRE", "POST")))   # 0 -> PRE, 1 -> POST; pre first
+
+long_data
+
+#source: The Quantitative Playbook for R (McCarty, 2026), Pre/Post Data
+#explanation: organizing the matched pre and post data into the long format (one row per pre or post reponse)
+```
+
+```{r}
+#| label: wide-data
+
+wide_data <- long_data |>
+  pivot_wider(
+    names_from  = TIME,
+    values_from = c(DIETFACTOR1, DIETFACTOR2,DIETFACTOR3,DIETFACTOR4,DIETFACTOR5,DIETFACTOR6),
+    names_glue  = "{.value}_{TIME}")
+
+wide_data
+
+#source: The Quantitative Playbook for R (McCarty, 2026), Pre/Post Data
+#explanation: organizing the matched pre and post data into the wide format (one row per person)
+```
+
+# Introduction
+
+## Significance
+
+Poor nutrition is a growing public health concern in the United States that contributes to over 600,000 deaths per year (@foodandnutritionservice2022). Heart disease, which is closely linked to diet, is the leading cause of death in the country and claimed nearly 700,000 lives in 2025 (@ahmad2026). Further, over 4 in 10 Americans have obesity, and roughly half have either diabetes or prediabetes (@foodandnutritionservice2022). Poor nutrition is often intertwined with food insecurity (“the limited or uncertain availability of nutritionally adequate and safe foods”), which impacts approximately fourteen percent of U.S. households, or 47.9 million people (@foodandnutritionservice2022; @rabbitt2025).
+
+While diet and food insecurity are shaped by a variety of interconnected individual and interpersonal factors, they are deeply rooted in systemic issues including income inequality and racial discrimination and do not affect different groups of people at even rates. College students, especially those who are underserved or underrepresented, are disproportionately more likely to face food insecurity, with an estimated prevalence of 41% (@debate2025). Further, Black and Hispanic college students are 1.5 times more likely than White and Asian college students to face food insecurity (@debate2025). They are thus more prone to the negative impacts of food insecurity, including higher risk of diet-related diseases, depression, distress, and lower academic performance (@debate2025). Moreover, the burden of food insecurity extends beyond food-insecure individuals to society as a whole: it is associated with more hospitalizations, longer hospitalizations, and greater emergency department visits, raising healthcare use and costs and straining society and the economy (@berkowitz2018). Overall, food insecurity is a significant inequitable hindrance from good health and well-being for those affected, with impacts that burden both individuals and society at large.
+
+## Knowns and Unknowns
+
+The research topic of focus is college students’ perceptions of what factors shape diet quality, many of which also impact food insecurity. Diet quality refers to “the amount of nutrients and the uptake of specific nutrients from foods to support body maintenance, growth, physiological status…, physical activity and protection against infection” (@internationalatomicenergyagencynd). Although diet quality is often perceived as the result of individual aspects like preferences, nutrition knowledge, and cooking skills, it is also heavily influenced by systemic factors including racial discrimination, food costs, and local access to food. For instance, areas with lower incomes and higher concentrations of minoritized populations are more likely to be considered food deserts, or areas where there is limited access to healthy and affordable food (@dutko2012). Therefore, the ecological perspective is an appropriate framework for this research.
+
+While several studies have investigated college students’ perceptions of diet factors, there is limited research comparing these perceptions between different groups, such as students of low and high socioeconomic status (SES). Previous research that most closely aligns with the research topic often involves focus groups, rather than meta-analyses or systematic reviews. In two particular studies, even though participants were from geographically distant places (Hawaii and Belgium), several of the diet factors they mentioned overlapped, including peer pressure, parental influence, social media, advertising, and food availability (@amore2019; @deliens2014). The two studies inquired about slightly different focus areas, however, which yielded divergence in the responses. @deliens2014 asked Belgian students about the factors influencing their eating behaviors in general and obtained the unique responses of preference and convenience. On the other hand, @amore2019 asked University of Hawai’i at Mānoa students to distinguish between the barriers and enablers of their healthy eating, fostering more nuance and information about how their responses harm or help their nutrition. The key factors unique to this study were nutrition knowledge deficit (barrier), unsupportive institutional environment (barrier), and nutrition knowledge (enabler) (@amore2019). Although focus groups allowed researchers in both studies to investigate participants’ perceived diet factors in detail, the researchers inquired about participants’ own eating behaviors, which may have omitted factors affecting students who were not part of the research. Further, these studies evaluated the overall perceptions of a single population without comparison, leaving out information on how perceptions differ across groups, such
+
+## Research Aims
+
+This study seeks to explore Binghamton University students’ perceptions of the factors that shape diet quality in general. It also seeks to address the research gap in how perceptions may vary based on family/household subjective social status (SSS), food security, and diet quality. Existing theory and literature served as a framework for labeling the factors participants mention and categorizing them as either systemic or individual factors. A mixed-methods approach was used to collect information on perceptions when respondents were prompted to open-endedly list their perceived factors (qualitative) and when select factors were presented to respondents, who were asked to rate their importance (quantitative). Both approaches could have shaped the responses gathered. The two questions driving this research are, “Do participants have different initial perceptions of the determinants of diet quality depending on their subjective social status, level of food security, and/or diet quality?” and “Do participants’ perceptions of the importance of select diet quality determinants change by attending the intervention?” The hypothesis is that students with low family/household SSS, low food security, and/or low diet quality are more likely to place emphasis on systemic, rather than individual influences, and that an educational intervention about food insecurity would help raise the importance participants place on systemic diet factors. As a whole, this study aims to promote health equity surrounding food insecurity by bringing light to overlooked socioeconomic factors and by shifting focus away from individual blame to systemic driving forces.
+
+# Methods
+
+## Participants and Sampling
+
+The study was approved by the Institutional Review Board of Binghamton University in New York. Research was conducted ethically to protect the rights, welfare, confidentiality, and privacy of participants. Also, participants were informed of the project and provided their consent before beginning the survey.
+
+Participants were eligible to participate if they were at least 18 years of age and currently enrolled full-time at Binghamton University. A convenience sample was recruited via campus tabling, newsletters, social media, and word of mouth. Data were collected via survey using Qualtrics, which was taken at Binghamton before and after the intervention. After completing the 10-to-15-minute pre-survey, respondents were eligible to attend a 30-minute educational presentation about food insecurity: its definition, prevalence, contributing factors, food assistance resources, and a meal budgeting simulation. After the presentation, participants completed the 10-minute post-survey.
+
+Of the 110 survey responses collected, 42 were excluded because they were not completed, did not provide consent, or were not taken seriously and honestly, leaving a final count of 68 responses: 48 pretest responses and 20 posttest responses. The final sample size was N = 48.
+
+The final sample demographically deviated from the population of interest (Table 1 in the Appendix). There were more females (60.4%) and less males (37.5%) compared to the student body of Binghamton University. The proportions of White participants (56.3%) and Hispanic or Latino participants (6.3%) were similar to the population, while there were more Asian participants (37.5%) and less Black or African American participants (6.3%).
+
+## Measures
+
+### Perceived Diet Quality Determinants
+
+Participants were asked in the pre-survey, “In general, what do you think are the factors that determine how healthy a person eats?” Answers ranged from 0 to 63 words.
+
+### Subjective Social Status
+
+`Subjective social status (SSS)` is defined as a person’s perception of their rank in comparison to others. `SSS` was measured using the MacArthur Scale of Subjective Social Status (@chen2012; @stanfordsparqnd), which prompted respondents to gauge where their family or household lies on a 10-rung ladder where the top represents people who are best off and the bottom represents people who are worst off. The response options were whole numbers from 1 (worst off) to 10 (best off). The number respondents selected was their score. A score of 1-5 was considered low SSS, and a score of 6-10 was considered high SSS.
+
+### Food Security
+
+`Food security` is defined as the extent to which members of a household are able to access enough nutritionally adequate and safe foods (@economicresearchservice2026). `Food security` was measured using the USDA Food Security Survey Short Form (@economicresearchservice2024) on a 3-point scale with the following response options: often true (1), sometimes true (2), never true (3), and DK or refused (-50); almost every month (1), some months but not every month (2), only 1 or 2 months (3), and DK (-50); or yes (1), no (2), and DK (-50). The number of times respondents selected “often,” “sometimes,” “yes,” “almost every month,” or “some months but not every month” was their raw score, ranging from 0 to 6. A raw score of 0-1 was considered food secure, and a score of 2-6 was considered food insecure. Questions were modified to ask about participants’ experiences during the last semester instead of the last 12 months.
+
+### Diet Quality
+
+`Diet quality` was measured using the Dietary Approach to Stop Hypertension (DASH) diet score (@researchresourcesharinghubnd) on a 3-point scale regarding consumption level of food groups or nutrients. Questions about respondents’ percentage of kcal from fat, percentage of kcal from saturated fat, and daily sodium intake were omitted. Options for each component were scored as either 0, 0.5, or 1. The `DASH diet score` was calculated by summing the component scores and ranged from 0 to 7. Higher scores indicated higher adherence to the DASH diet. A score of 0-3 was considered low diet quality, and a score of 3.5-7 was considered high diet quality. Answers for “Meat, poultry, and fish (servings/day)” and “Sweets (servings/week)” were reverse-coded.
+
+### Perceived Importance
+
+`Perceived importance` refers to how much a person believes a factor influences an outcome. In this study, that outcome is an individual’s diet quality. `Perceived importance` was measured using the survey prompt, “On a scale of 1 to 5, rate the items below based on how important you think they are in determining how healthy a person eats.” on a 5-point Likert scale created by the authors by brainstorming and cross-referencing literature to identify some of the most significant diet factors. The measure inquired about six different factors: “Availability of an access to places to get food,” “Motivation to eat healthy,” “Nutrition knowledge,” “Personal food preferences,” “Racial discrimination,” and “Socioeconomic status,” with the following response options: very important (5), important (4), somewhat important (3), a little important (2), and not important (1). The number respondents selected was the rating they gave.
+
+## Data Analysis Plan
+
+### Mixed-Methods Design
+
+The study employs a convergent mixed-methods design (@fetters2013). This allows for an exploration of perceived diet factors both when participants were asked an open-ended question and when select determinants were presented to them. The design enables investigation into perceived leading diet factors (qualitative and quantitative), as well as their perceived levels of importance (quantitative).
+
+### Qualitative Strand
+
+NVivo 15 was used for content analysis to identify which diet quality determinants participants cited the most. The unit was one respondent’s answer to one question, and each unit could receive more than one code. Data were screened for missing data and non-serious text data. Responses of -99 (prefer not to say) and -50 (don’t know) were excluded for the entire data analysis phase. Very short answers were kept as long as they listed at least one diet factor. References that were unclear or did not mention any diet factors were coded as `INVALID` and excluded from analysis.
+
+Conventional content analysis was used to develop the codes bottom-up based on the survey responses (@hsieh2005). The researchers coded the responses based on existing theory and literature and kept a coding journal to record codebook development. Version 1 of the codebook was created based on the first 20 responses, then modified into version 2 after reviewing all 48 cases. The codes, `CONSUMPTION` and `PSYCHOLOGICAL`, in version 1 were combined into one code, `INTENTION_BEHAVIOR`, in version 2 because they often labeled the same reference. Version 2 was ultimately used to code the re
+
+### Quantitative Strand
+
+RStudio Version 2026.08.2+200 was used to analyze quantitative data with the packages `readxl`, `tidyverse`, `naniar`, `psych`, `knitr`, `see`, `rstatix`, and `ggbeeswarm`. The same data screening procedures used for the entire study were used for the quantitative analysis portion. There were no responses of -99 or -50 to the quantitative survey question analyzed, so all responses were kept. Because the question had only five possible responses (a rating from 1 to 5), the answers were treated as non-normal, and the Wilcoxon signed-rank test was used to compare pretest and posttest ratings for the six diet factors in the survey question (@mccarty2026). The p-value used was 0.05, so p \< 0.05 from the Wilcoxon signed-rank test indicated a significant difference in pretest and posttest ratings for a specific diet factor.
+
+### Integration
+
+The two strands were brought together using merging after both qualitative and quantitative analysis were conducted. Table 5 is a joint display merging qualitative and quantitative data.
+
+# Results
+
+The sample for qualitative analysis was the same as the total sample (N = 48). The sample for quantitative analysis only included participants who completed both the pretest and posttest (n = 19).
+
+## Qualitative Findings
+
+Table 2 in the Appendix displays the codebook we used to code responses to the open-ended question analyzed. Table 3 depicts the number (n) and percentage (%) of cases coded for each code and compares code frequency between respondents of high and low family/household SSS, high and low food security, and high and low diet quality. The diet factor most commonly mentioned was `INTENTION_BEHAVIOR` (n = 29, 60.4%). This includes the specific foods a person eats, their knowledge about nutrition, and their motivation to eat healthy. For example, one respondent wrote, “What they are literally eating (vegetables, protein, fats, carbs)” (Female, 18), another wrote, “what they define \[as\] healthy and unhealthy” (Female, 18), and another wrote, “how important they think healthy eating is” (Male, 19). The second most common response was `ACCESS_AVAILABILITY` (n = 28, 58.3%), which encompasses the available foods in a person’s surrounding area and their ability to access these foods, such as through transportation. One participant wrote, for example, “where you live/how much healthy or fresh food you have access to” (Female, 19). The third most frequent code was `FINANCIAL` (n = 25, 52.1%), which refers to the costs of foods and a person’s ability to afford foods. For instance, one respondent mentioned that “fresh healthy food is often more expensive” (Male, 19). While these three codes were mentioned by the majority of respondents, the frequencies of the other four codes were much lower: `LIFESTYLE` (n = 13, 27.1%), `BIOLOGICAL` (n = 6, 12.5%), `SOCIAL` (n = 5, 10.4%), and `INVALID` (n = 4, 8.3%).
+
+![Table 3. Frequency table of how many cases mention each code, and cross-tabulation table comparing code frequency based on family/household SSS, food security, and diet quality.](tables/Table%203.png)
+
+## Quantitative Findings
+
+From the final sample, there were 48 pretest responses and 20 posttest responses. The number of people who were matched is n = 19. Figures 1-6 in the Appendix are paired-violin plots depicting how ratings of the six diet factors in the rating question changed from the pretest to the posttest. Each dot represents one rating, either from the pretest or posttest. Each line represents one person and connects their pre-survey and post-survey ratings. Overlapping values are jittered. Table 4 organizes the counts and percentages of each possible rating for each of the six factors, both before and after the intervention, and indicates what `DIETFACTOR1`, `DIETFACTOR2`, `DIETFACTOR3`, `DIETFACTOR4`, `DIETFACTOR5`, and `DIETFACTOR6` refer to. The table also includes the mean pretest and posttest ratings of each factor.
+
+![Table 4. Counts and percentages for pre- and post-survey ratings of six diet quality determinants, and the mean ratings of each before and after the intervention (matched n = 19).](tables/Table%204.png)
+
+`DIETFACTOR1` (Mdn_pre = 5, Mdn_post = 5, matched n = 19, V = 112, p = 0.01562, r = 0.9137514), `DIETFACTOR3` (Mdn_pre = 4, Mdn_post = 4, matched n = 19, V = 132, p = 0.01562, r = 0.7644993), `DIETFACTOR5` (Mdn_pre = 3, Mdn_post = 4, matched n = 19, V = 169, p = 0.0002441, r = 1.017411), and `DIETFACTOR6` (Mdn_pre = 4, Mdn_post = 5, matched n = 19, V = 145, p = 0.001953, r = 0.9794425) increased by a large effect from pretest to posttest. `DIETFACTOR2` (Mdn_pre = 4, Mdn_post = 4, matched n = 19, V = 62.5, p = 1, r = 0) changed by a negligible amount from pretest to posttest, and `DIETFACTOR4` (Mdn_pre = 4, Mdn_post = 4, matched n = 19, V = 77.5, p = 0.7266, r = 0.1236383) increased by a small effect. `DIETFACTOR1`, `DIETFACTOR5`, and `DIETFACTOR6` are considered systemic diet factors, and because they all increased by a significant amount from pretest to posttest, the quantitative hypothesis is supported.
+
+## Integrated Findings
+
+The joint display in Table 5 lists the major diet quality determinants perceived by respondents. The leading qualitative factors had the highest code frequencies. The leading quantitative factors had the highest mean ratings, either in the pre-survey, post-survey, or both. The two strands fit through confirmation, as financial and food access factors are in all three columns. Further, “motivation to eat healthy” and “nutrition knowledge” were leading quantitative factors, which fall under the `INTENTION_BEHAVIOR` code. This confirmation affirms the reliability of the data, as participants consistently viewed access, money, and personal attitudes and knowledge as significant factors in influencing diet quality.
+
+![Table 5. The top three most perceived diet factors based on code frequency for qualitative and mean perceived importance rating for quantitative.](tables/Table%205.png){width="534"}
+
+# Discussion
+
+This mixed-methods study examined perceptions of the factors influencing diet quality among Binghamton University students, and how they changed from pretest to posttest. On the qualitative side, as visible in Table 3, our findings revealed that respondents of low family/household SSS mentioned diet factors from all six categories less than high SSS respondents, including an unexpected lower awareness of the financial influences on diet. In contrast, food-insecure respondents mentioned factors related to money and food access considerably more than food-secure respondents. Participants with low diet quality cited access factors more and individual intentions and behaviors less than participants with high diet quality. These results partially supported our original hypothesis that students of low family/household SSS, food security, and diet quality would place more weight on systemic, rather than individual, diet factors. The hypothesis was supported for food security and diet quality, but not for SSS. The primary unanticipated result from the qualitative analysis was that many participants cited diet composition as a factor shaping diet quality. A potential reason for this is that the corresponding open-ended question (“In general, what do you think are the factors that determine how healthy a person eats?”) did not explicitly instruct participants to not provide answers describing what a person eats, since the question was intended to ask about factors shaping that outcome. This fault may have contributed to the high code frequency of diet factors related to personal behaviors and attitudes. However, interpretation of the qualitative results can still be reasonable since financial and access factors still had comparably high code frequencies.
+
+On the quantitative side, our findings revealed that participants’ perceived importance of systemic diet factors (food access, racial discrimination, and SES) significantly increased from the pretest to posttest. In fact, these factors had the largest effect sizes. Also, as visible in Figures 2, 3, and 4, the perceived importance of individual factors (motivation to eat healthy, nutrition knowledge, and food preferences) decreased among some participants, while perceived importance of systemic factors either increased or stayed the same. These results supported our original hypothesis that respondents’ perceived importance of systemic diet quality factors would increase from the pre-survey to post-survey. However, changes in ratings cannot be attributed to the intervention unless there were a control group. Integrating the two strands confirms that participants’ leading perceptions of diet factors connect to food access, finances, and personal behaviors and attitudes. A notable result, though, is that while most matched participants viewed racial discrimination as at least somewhat important in affecting diet, no participants in the total sample mentioned racial discrimination as a factor shaping diet quality in the open-ended question.
+
+These results agree with findings from several previous studies investigating college students’ perceptions of diet factors. Students in a study at University of Hawai’i at Mānoa by @amore2019 mentioned similar factors, including nutrition knowledge, peer pressure, parental influence, and institutional food offerings, but some factors not mentioned by Binghamton University students were institutional environment and social media. Another study by @deliens2014 on Belgian college students yielded responses similar to the results: preference, convenience, friends, and availability of food products; however, two factors not mentioned by Binghamton University students were lack of parental control and advertising. These differences in responses may be due to variations in the research aims of each study: while @amore2019 and @deliens2014 inquired about participants’ personal experiences, our study asked participants about their perceptions of what affects diet quality generally.
+
+Our findings further support the socio-ecological model in that systemic factors like SES and access to foods were generally perceived as significant influences on diet quality, suggesting the relevance of systemic drivers to poor nutrition, not just individual behaviors (@debate2025). The quantitative results also point to the potential of an educational workshop in increasing college students’ awareness of systemic factors on diet and health at large. Such interventions can target groups who are at risk of lower diet and health factor awareness, such as students of lower social status, as supported by the results of this study and a systematic scoping review by @gero2025 that found a consistent connection between low income and low health literacy. Education is a key aspect of public health that highlights health equity issues and helps empower disadvantaged groups to make informed health decisions for themselves (@thompson2016).
+
+## Strengths and Limitations
+
+A key strength of this study is its comparison of diet factor perceptions between different groups of college students, which is limited in existing research. This methodology accommodates the nuances of perceptions present within a population and may prompt investigations into reasons for these differences. Another key strength is the order of the survey questions used in this analysis. The open-ended question was deliberately placed before the rating question so that the six diet factors used in it did not affect the free-response answers. This was a critical decision, especially because the majority of participants perceived importance in racial discrimination on diet quality in the rating question, but none mentioned it as a factor in the open-ended question.
+
+On the other hand, because this study examines a small convenience sample (N = 48), it is more prone to skewed results and drastic changes based on the responses of just one participant. Additionally, this study is subject to bias, namely in the development of the codebook and the rating question. Coding of responses is subjective and can vary from researcher to researcher, and the diet factors used in the rating question were shaped by the specific literature reviewed and may have been influenced by the researchers’ personal experiences surrounding nutrition. Lastly, answers to the rating question may have been affected by social desirability: the question was composed of leading influences on diet, which may have inclined participants to provide higher ratings.
+
+## Impact and Future Work
+
+Although this research was conducted solely on Binghamton University students, its results may apply to larger college student populations due to its agreements with similar studies conducted in other parts of the world like Hawaii and Belgium (@amore2019; @deliens2014). This research connects to broader public health issues by highlighting groups that may be at risk of lower health knowledge about diet factors and health overall, such as students from lower socioeconomic backgrounds. The study also supports the potential effectiveness of an educational workshop in raising awareness of systemic diet determinants and broader health equity issues. Future research should investigate perceptions among a larger sample of college students to more accurately measure pre-post changes and variations between different groups. Doing so can help identify health knowledge gaps among the sample, evaluate the effectiveness of educational interventions, and improve public health strategies to promote health equity.
+
+# References
+
+Ahmad, F. B., Cisewski, J. A., & Anderson, R. N. (2026). Mortality in the United States: provisional data, 2025. Centers for Disease Control and Prevention. https://dx.doi.org/10.15620/cdc/252455
+
+Amore, L., Buchthal, O. V., & Banna, J. C. (2019). Identifying perceived barriers and enablers of healthy eating in college students in Hawai’i: A qualitative study using focus groups. BMC Nutrition, 5(16). https://doi.org/10.1186/s40795-019-0280-0
+
+Berkowitz, S. A., Seligman, H. K., Meigs, J. B., & Basu, S. (2018). Food insecurity, healthcare utilization, and high cost: A longitudinal cohort study. The American Journal of Managed Care, 24(9), 399-404. https://pmc.ncbi.nlm.nih.gov/articles/PMC6426124/
+
+Chen, B., Covinsky, K. E., Cenzer, I. S., Adler, N., & Williams, B. A. (2012). Subjective social status and functional decline in older adults. Journal of General Internal Medicine, 27(6), 693-699. https://doi.org/10.1007/s11606-011-1963-7
+
+DeBate, R., Jarvis, J. E., Perez, J., Jones, R., Himmelgreen, D., Conner, K., Dumford, A. D., & Stern, M. (2025). Socio-ecological determinants of food pantry use among food insecure racial and ethnic diverse college students. American Journal of Lifestyle Medicine. https://doi.org/10.1177/15598276251351585
+
+Deliens, T., Clarys, P., De Bourdeaudhuij, I., & Deforche, B. (2014). Determinants of eating behaviour in university students: A qualitative study using focus group discussions. BMC Public Health, 14(53). https://doi.org/10.1186/1471-2458-14-53
+
+Dutko, P., Ver Ploeg, M., & Farrigan, T. (2012). Characteristics and influential factors of food deserts. United States Department of Agriculture. https://ers.usda.gov/sites/default/files/\_laserfiche/publications/45014/30940_err140.pdf
+
+Economic Research Service. (2024). U.S. household food security survey module: six-item short form. United States Department of Agriculture. https://www.ers.usda.gov/media/6426/six-item-short-form-food-security-survey-module.pdf
+
+Economic Research Service. (2026). Food security in the U.S. - measurement. United States Department of Agriculture. https://www.ers.usda.gov/topics/food-nutrition-assistance/food-security-in-the-us/measurement
+
+Fetters, M. D., Curry, L. A., & Creswell, J. W. (2013). Achieving integration in mixed methods designs—Principles and practices. Health Services Research, 48(6pt2), 2134-2156. https://doi.org/10.1111/1475-6773.12117
+
+Food and Nutrition Service. (2022). USDA actions on nutrition security. United States Department of Agriculture. https://www.usda.gov/sites/default/files/documents/usda-actions-nutrition-security.pdf
+
+Gero, K., Backhaus-Hoven, I., Höhmann, A., Dragano, N., & Hoven, H. (2025). Low income and health literacy: A systematic scoping review. Archives of Public Health, 83, 291. https://doi.org/10.1186/s13690-025-01781-3
+
+Hsieh, H. & Shannon, S. E. (2005). Three approaches to qualitative content analysis. Qualitative Health Research, 15(9), 1277-1288. https://doi.org/10.1177/1049732305276687
+
+International Atomic Energy Agency. (n.d.). Diet quality. International Atomic Energy Agency. https://www.iaea.org/topics/diet-quality
+
+McCarty, S. (Ed.). (2026). The quantitative playbook for R: Plays for public health & community health research (2nd ed.). https://shanemccarty.github.io/FRIplaybook
+
+Rabbitt, M. P., Reed-Jones, M., Hales, L. J., Suttles, S., & Burke, M. P. (2025). Household food security in the United States in 2024. United States Department of Agriculture. https://www.ers.usda.gov/media/9161/err-358.pdf?v=72854
+
+Research Resource Sharing Hub. (n.d.). DASH diet score. Rush Alzheimer’s Disease Center. https://www.radc.rush.edu/docs/var/detail.htm?category=Nutrition&subcategory=Diet+scores&variable=dash_score
+
+Stanford SPARQ. (n.d.). MacArthur scale of subjective social status – adult version. SPARQtools. https://sparqtools.org/mobility-measure/macarthur-scale-of-subjective-social-status-adult-version
+
+Thompson, B., Molina, Y., Viswanath, K., Warnecke, R., & Prelip, M. L. (2016). Strategies to empower communities to reduce health disparities. Health Affairs, 35(8), 1424-1428. https://doi.org/10.1377/hlthaff.2015.1364
+
+# Appendix
+
+![Table 1. Sociodemographic characteristics of the sample.](tables/Table%201.png){width="384"}
+
+![Table 2. Version 2 of the codebook.](tables/Table%202.png)
+
+```{r}
+#| label: Wilcoxon-DIETFACTOR1
+
+DIETFACTOR1_matched <- wide_data |> mutate(DIETFACTOR1_DIFF = DIETFACTOR1_POST - DIETFACTOR1_PRE)
+
+DIETFACTOR1_matched |> count(DIETFACTOR1_DIFF)                                            # how many people changed by how much
+
+DIETFACTOR1_matched |>
+  summarise(n = n(), median_pre = median(DIETFACTOR1_PRE), median_post = median(DIETFACTOR1_POST),
+            shapiro_p = shapiro.test(DIETFACTOR1_DIFF)$p.value)
+
+wilcomodel1 <- wilcox.test(DIETFACTOR1_matched$DIETFACTOR1_POST, DIETFACTOR1_matched$DIETFACTOR1_PRE, paired = TRUE)
+wilcomodel1
+
+# effect size r from the normal approximation, as in Compare 2 Groups
+n_changed <- sum(DIETFACTOR1_matched$DIETFACTOR1_DIFF != 0)                 # people with a zero difference are dropped by the test
+
+z_cook <- qnorm(wilcomodel1$p.value / 2)
+r_cook <- abs(z_cook) / sqrt(n_changed)
+r_cook
+
+#source: Compare 1 Group, Pre/Post (Kim & Sava, 2026) https://shanemccarty.github.io/FRIplaybook/violin.html
+#explanation: conducting the Wilcoxon signed-rank test for DIETFACTOR1 ratings
+```
+
+```{r}
+#| label: plot1-DIETFACTOR1
+#| fig-cap: "Figure 1. Paired violin plot illustrating the change in `DIETFACTOR1` ratings from pretest to posttest (matched n = 19). Each line represents one person and connects their pre-survey and post-survey ratings. Overlapping values are jittered."
+#| fig-alt: "The paired violin plot shows the ratings of `DIETFACTOR1` on a scale of 1 to 5, with “Rating” as the y-axis. Each dot represents a response. Pre-survey responses are on the green violin on the left, and post-survey responses are on the blue violin on the right. Each gray line represents one person and connects their pre-survey and post-survey ratings."
+
+DIETFACTOR1_matched_long <- DIETFACTOR1_matched |>
+  select(PASSWORD, DIETFACTOR1_PRE, DIETFACTOR1_POST) |>
+  pivot_longer(cols = -PASSWORD, names_to = "TIME", values_to = "DIETFACTOR1", names_prefix = "DIETFACTOR1_") |>
+  mutate(TIME = factor(TIME, levels = c("PRE", "POST")))
+
+pos <- position_dodge(width = 0.15)
+
+plot1_DIETFACTOR1_prepost_paired <- ggplot(DIETFACTOR1_matched_long, aes(x = TIME, y = DIETFACTOR1)) +
+  geom_line(aes(group = PASSWORD), color = "gray60", alpha = 0.5, position = pos) +            # one line per person
+  geom_violin(aes(fill = TIME), alpha = 0.5, show.legend = FALSE) +
+  geom_boxplot(width = 0.12, outlier.shape = NA) +
+  geom_point(alpha = 0.4, size = 1.2) +
+  geom_quasirandom(width = 0.2, alpha = 0.7) +
+  scale_y_continuous(breaks = 1:5, limits = c(1, 5)) +
+  scale_fill_manual(values = c("PRE" = "#69a84f", "POST" = "#1155ccff")) +
+  labs(x = NULL, y = "Rating",
+       title = "DIETFACTOR1 Rating Before and After the Intervention") +
+  theme_bw(base_size = 13)
+
+ggsave("plots/plot1_DIETFACTOR1_paired_violin_plot.png", width = 8, height = 5, dpi = 300)
+
+plot1_DIETFACTOR1_prepost_paired
+
+#source: The Quantitative Playbook for R (McCarty, 2026), Compare 1 Group, Pre/Post
+#explanation: creating a paired violin plot depicting DIETFACTOR1 ratings
+```
+
+```{r}
+#| label: Wilcoxon-DIETFACTOR2
+
+DIETFACTOR2_matched <- wide_data |> mutate(DIETFACTOR2_DIFF = DIETFACTOR2_POST - DIETFACTOR2_PRE)
+
+DIETFACTOR2_matched |> count(DIETFACTOR2_DIFF)              
+
+DIETFACTOR2_matched |>
+  summarise(n = n(), median_pre = median(DIETFACTOR2_PRE), median_post = median(DIETFACTOR2_POST),
+            shapiro_p = shapiro.test(DIETFACTOR2_DIFF)$p.value)
+
+wilcomodel2 <- wilcox.test(DIETFACTOR2_matched$DIETFACTOR2_POST, DIETFACTOR2_matched$DIETFACTOR2_PRE, paired = TRUE)
+wilcomodel2
+
+n_changed <- sum(DIETFACTOR2_matched$DIETFACTOR2_DIFF != 0) 
+
+z_cook <- qnorm(wilcomodel2$p.value / 2)
+r_cook <- abs(z_cook) / sqrt(n_changed)
+r_cook
+
+#source: The Quantitative Playbook for R (McCarty, 2026), Compare 1 Group, Pre/Post
+#explanation: conducting the Wilcoxon signed-rank test for DIETFACTOR2 ratings
+```
+
+```{r}
+#| label: plot2-DIETFACTOR2
+#| fig-cap: "Figure 2. Paired violin plot illustrating the change in `DIETFACTOR2` ratings from pretest to posttest (matched n = 19). Each line represents one person and connects their pre-survey and post-survey ratings. Overlapping values are jittered."
+#| fig-alt: "The paired violin plot shows the ratings of `DIETFACTOR2` on a scale of 1 to 5, with “Rating” as the y-axis. Each dot represents a response. Pre-survey responses are on the green violin on the left, and post-survey responses are on the blue violin on the right. Each gray line represents one person and connects their pre-survey and post-survey ratings."
+
+DIETFACTOR2_matched_long <- DIETFACTOR2_matched |>
+  select(PASSWORD, DIETFACTOR2_PRE, DIETFACTOR2_POST) |>
+  pivot_longer(cols = -PASSWORD, names_to = "TIME", values_to = "DIETFACTOR2", names_prefix = "DIETFACTOR2_") |>
+  mutate(TIME = factor(TIME, levels = c("PRE", "POST")))
+
+plot2_DIETFACTOR2_prepost_paired <- ggplot(DIETFACTOR2_matched_long, aes(x = TIME, y = DIETFACTOR2)) +
+  geom_line(aes(group = PASSWORD), color = "gray60", alpha = 0.5, position = pos) +
+  geom_violin(aes(fill = TIME), alpha = 0.5, show.legend = FALSE) +
+  geom_boxplot(width = 0.12, outlier.shape = NA) +
+  geom_point(alpha = 0.4, size = 1.2) +
+  geom_quasirandom(width = 0.2, alpha = 0.7) +
+  scale_y_continuous(breaks = 1:5, limits = c(1, 5)) +
+  scale_fill_manual(values = c("PRE" = "#69a84f", "POST" = "#1155ccff")) +
+  labs(x = NULL, y = "Rating",
+       title = "DIETFACTOR2 Rating Before and After the Intervention") +
+  theme_bw(base_size = 13)
+ggsave("plots/plot2_DIETFACTOR2_paired_violin_plot.png", width = 8, height = 5, dpi = 300)
+
+plot2_DIETFACTOR2_prepost_paired
+
+#source: The Quantitative Playbook for R (McCarty, 2026), Compare 1 Group, Pre/Post
+#explanation: creating a paired violin plot depicting DIETFACTOR2 ratings
+```
+
+```{r}
+#| label: Wilcoxon-DIETFACTOR3
+
+DIETFACTOR3_matched <- wide_data |> mutate(DIETFACTOR3_DIFF = DIETFACTOR3_POST - DIETFACTOR3_PRE)
+
+DIETFACTOR3_matched |> count(DIETFACTOR3_DIFF)              
+
+DIETFACTOR3_matched |>
+  summarise(n = n(), median_pre = median(DIETFACTOR3_PRE), median_post = median(DIETFACTOR3_POST),
+            shapiro_p = shapiro.test(DIETFACTOR3_DIFF)$p.value)
+
+wilcomodel3 <- wilcox.test(DIETFACTOR3_matched$DIETFACTOR3_POST, DIETFACTOR3_matched$DIETFACTOR3_PRE, paired = TRUE)
+wilcomodel3
+
+n_changed <- sum(DIETFACTOR3_matched$DIETFACTOR3_DIFF != 0) 
+
+z_cook <- qnorm(wilcomodel3$p.value / 2)
+r_cook <- abs(z_cook) / sqrt(n_changed)
+r_cook
+
+#source: The Quantitative Playbook for R (McCarty, 2026), Compare 1 Group, Pre/Post
+#explanation: conducting the Wilcoxon signed-rank test for DIETFACTOR3 ratings
+```
+
+```{r}
+#| label: plot3-DIETFACTOR3
+#| fig-cap: "Figure 3. Paired violin plot illustrating the change in `DIETFACTOR3` ratings from pretest to posttest (matched n = 19). Each line represents one person and connects their pre-survey and post-survey ratings. Overlapping values are jittered."
+#| fig-alt: "The paired violin plot shows the ratings of `DIETFACTOR3` on a scale of 1 to 5, with “Rating” as the y-axis. Each dot represents a response. Pre-survey responses are on the green violin on the left, and post-survey responses are on the blue violin on the right. Each gray line represents one person and connects their pre-survey and post-survey ratings."
+
+DIETFACTOR3_matched_long <- DIETFACTOR3_matched |>
+  select(PASSWORD, DIETFACTOR3_PRE, DIETFACTOR3_POST) |>
+  pivot_longer(cols = -PASSWORD, names_to = "TIME", values_to = "DIETFACTOR3", names_prefix = "DIETFACTOR3_") |>
+  mutate(TIME = factor(TIME, levels = c("PRE", "POST")))
+
+plot3_DIETFACTOR3_prepost_paired <- ggplot(DIETFACTOR3_matched_long, aes(x = TIME, y = DIETFACTOR3)) +
+  geom_line(aes(group = PASSWORD), color = "gray60", alpha = 0.5, position = pos) +
+  geom_violin(aes(fill = TIME), alpha = 0.5, show.legend = FALSE) +
+  geom_boxplot(width = 0.12, outlier.shape = NA) +
+  geom_point(alpha = 0.4, size = 1.2) +
+  geom_quasirandom(width = 0.2, alpha = 0.7) +
+  scale_y_continuous(breaks = 1:5, limits = c(1, 5)) +
+  scale_fill_manual(values = c("PRE" = "#69a84f", "POST" = "#1155ccff")) +
+  labs(x = NULL, y = "Rating",
+       title = "DIETFACTOR3 Rating Before and After the Intervention") +
+  theme_bw(base_size = 13)
+ggsave("plots/plot3_DIETFACTOR3_paired_violin_plot.png", width = 8, height = 5, dpi = 300)
+
+plot3_DIETFACTOR3_prepost_paired
+
+#source: The Quantitative Playbook for R (McCarty, 2026), Compare 1 Group, Pre/Post
+#explanation: creating a paired violin plot depicting DIETFACTOR3 ratings
+```
+
+```{r}
+#| label: Wilcoxon-DIETFACTOR4
+
+DIETFACTOR4_matched <- wide_data |> mutate(DIETFACTOR4_DIFF = DIETFACTOR4_POST - DIETFACTOR4_PRE)
+
+DIETFACTOR4_matched |> count(DIETFACTOR4_DIFF)              
+
+DIETFACTOR4_matched |>
+  summarise(n = n(), median_pre = median(DIETFACTOR4_PRE), median_post = median(DIETFACTOR4_POST),
+            shapiro_p = shapiro.test(DIETFACTOR4_DIFF)$p.value)
+
+wilcomodel4 <- wilcox.test(DIETFACTOR4_matched$DIETFACTOR4_POST, DIETFACTOR4_matched$DIETFACTOR4_PRE, paired = TRUE)
+wilcomodel4
+
+n_changed <- sum(DIETFACTOR4_matched$DIETFACTOR4_DIFF != 0) 
+
+z_cook <- qnorm(wilcomodel4$p.value / 2)
+r_cook <- abs(z_cook) / sqrt(n_changed)
+r_cook
+
+#source: The Quantitative Playbook for R (McCarty, 2026), Compare 1 Group, Pre/Post
+#explanation: conducting the Wilcoxon signed-rank test for DIETFACTOR4 ratings
+```
+
+```{r}
+#| label: plot4-DIETFACTOR4
+#| fig-cap: "Figure 4. Paired violin plot illustrating the change in `DIETFACTOR4` ratings from pretest to posttest (matched n = 19). Each line represents one person and connects their pre-survey and post-survey ratings. Overlapping values are jittered."
+#| fig-alt: "The paired violin plot shows the ratings of `DIETFACTOR4` on a scale of 1 to 5, with “Rating” as the y-axis. Each dot represents a response. Pre-survey responses are on the green violin on the left, and post-survey responses are on the blue violin on the right. Each gray line represents one person and connects their pre-survey and post-survey ratings."
+
+DIETFACTOR4_matched_long <- DIETFACTOR4_matched |>
+  select(PASSWORD, DIETFACTOR4_PRE, DIETFACTOR4_POST) |>
+  pivot_longer(cols = -PASSWORD, names_to = "TIME", values_to = "DIETFACTOR4", names_prefix = "DIETFACTOR4_") |>
+  mutate(TIME = factor(TIME, levels = c("PRE", "POST")))
+
+plot4_DIETFACTOR4_prepost_paired <- ggplot(DIETFACTOR4_matched_long, aes(x = TIME, y = DIETFACTOR4)) +
+  geom_line(aes(group = PASSWORD), color = "gray60", alpha = 0.5, position = pos) +
+  geom_violin(aes(fill = TIME), alpha = 0.5, show.legend = FALSE) +
+  geom_boxplot(width = 0.12, outlier.shape = NA) +
+  geom_point(alpha = 0.4, size = 1.2) +
+  geom_quasirandom(width = 0.2, alpha = 0.7) +
+  scale_y_continuous(breaks = 1:5, limits = c(1, 5)) +
+  scale_fill_manual(values = c("PRE" = "#69a84f", "POST" = "#1155ccff")) +
+  labs(x = NULL, y = "Rating",
+       title = "DIETFACTOR4 Rating Before and After the Intervention") +
+  theme_bw(base_size = 13)
+ggsave("plots/plot4_DIETFACTOR4_paired_violin_plot.png", width = 8, height = 5, dpi = 300)
+
+plot4_DIETFACTOR4_prepost_paired
+
+#source: The Quantitative Playbook for R (McCarty, 2026), Compare 1 Group, Pre/Post
+#explanation: creating a paired violin plot depicting DIETFACTOR4 ratings
+```
+
+```{r}
+#| label: Wilcoxon-DIETFACTOR5
+
+DIETFACTOR5_matched <- wide_data |> mutate(DIETFACTOR5_DIFF = DIETFACTOR5_POST - DIETFACTOR5_PRE)
+
+DIETFACTOR5_matched |> count(DIETFACTOR5_DIFF)              
+
+DIETFACTOR5_matched |>
+  summarise(n = n(), median_pre = median(DIETFACTOR5_PRE), median_post = median(DIETFACTOR5_POST),
+            shapiro_p = shapiro.test(DIETFACTOR5_DIFF)$p.value)
+
+wilcomodel5 <- wilcox.test(DIETFACTOR5_matched$DIETFACTOR5_POST, DIETFACTOR5_matched$DIETFACTOR5_PRE, paired = TRUE)
+wilcomodel5
+
+n_changed <- sum(DIETFACTOR5_matched$DIETFACTOR5_DIFF != 0) 
+
+z_cook <- qnorm(wilcomodel5$p.value / 2)
+r_cook <- abs(z_cook) / sqrt(n_changed)
+r_cook
+
+#source: The Quantitative Playbook for R (McCarty, 2026), Compare 1 Group, Pre/Post
+#explanation: conducting the Wilcoxon signed-rank test for DIETFACTOR5 ratings
+```
+
+```{r}
+#| label: plot5-DIETFACTOR5
+#| fig-cap: "Figure 5. Paired violin plot illustrating the change in `DIETFACTOR5` ratings from pretest to posttest (matched n = 19). Each line represents one person and connects their pre-survey and post-survey ratings. Overlapping values are jittered."
+#| fig-alt: "The paired violin plot shows the ratings of `DIETFACTOR5` on a scale of 1 to 5, with “Rating” as the y-axis. Each dot represents a response. Pre-survey responses are on the green violin on the left, and post-survey responses are on the blue violin on the right. Each gray line represents one person and connects their pre-survey and post-survey ratings."
+
+DIETFACTOR5_matched_long <- DIETFACTOR5_matched |>
+  select(PASSWORD, DIETFACTOR5_PRE, DIETFACTOR5_POST) |>
+  pivot_longer(cols = -PASSWORD, names_to = "TIME", values_to = "DIETFACTOR5", names_prefix = "DIETFACTOR5_") |>
+  mutate(TIME = factor(TIME, levels = c("PRE", "POST")))
+
+plot5_DIETFACTOR5_prepost_paired <- ggplot(DIETFACTOR5_matched_long, aes(x = TIME, y = DIETFACTOR5)) +
+  geom_line(aes(group = PASSWORD), color = "gray60", alpha = 0.5, position = pos) +
+  geom_violin(aes(fill = TIME), alpha = 0.5, show.legend = FALSE) +
+  geom_boxplot(width = 0.12, outlier.shape = NA) +
+  geom_point(alpha = 0.4, size = 1.2) +
+  geom_quasirandom(width = 0.2, alpha = 0.7) +
+  scale_y_continuous(breaks = 1:5, limits = c(1, 5)) +
+  scale_fill_manual(values = c("PRE" = "#69a84f", "POST" = "#1155ccff")) +
+  labs(x = NULL, y = "Rating",
+       title = "DIETFACTOR5 Rating Before and After the Intervention") +
+  theme_bw(base_size = 13)
+ggsave("plots/plot5_DIETFACTOR5_paired_violin_plot.png", width = 8, height = 5, dpi = 300)
+
+plot5_DIETFACTOR5_prepost_paired
+
+#source: The Quantitative Playbook for R (McCarty, 2026), Compare 1 Group, Pre/Post
+#explanation: creating a paired violin plot depicting DIETFACTOR5 ratings
+```
+
+```{r}
+#| label: Wilcoxon-DIETFACTOR6
+
+DIETFACTOR6_matched <- wide_data |> mutate(DIETFACTOR6_DIFF = DIETFACTOR6_POST - DIETFACTOR6_PRE)
+
+DIETFACTOR6_matched |> count(DIETFACTOR6_DIFF)              
+
+DIETFACTOR6_matched |>
+  summarise(n = n(), median_pre = median(DIETFACTOR6_PRE), median_post = median(DIETFACTOR6_POST),
+            shapiro_p = shapiro.test(DIETFACTOR6_DIFF)$p.value)
+
+wilcomodel6 <- wilcox.test(DIETFACTOR6_matched$DIETFACTOR6_POST, DIETFACTOR6_matched$DIETFACTOR6_PRE, paired = TRUE)
+wilcomodel6
+
+n_changed <- sum(DIETFACTOR6_matched$DIETFACTOR6_DIFF != 0) 
+
+z_cook <- qnorm(wilcomodel6$p.value / 2)
+r_cook <- abs(z_cook) / sqrt(n_changed)
+r_cook
+
+#source: The Quantitative Playbook for R (McCarty, 2026), Compare 1 Group, Pre/Post
+#explanation: conducting the Wilcoxon signed-rank test for DIETFACTOR6 ratings
+```
+
+```{r}
+#| label: plot6-DIETFACTOR6
+#| fig-cap: "Figure 6. Paired violin plot illustrating the change in `DIETFACTOR6` ratings from pretest to posttest (matched n = 19). Each line represents one person and connects their pre-survey and post-survey ratings. Overlapping values are jittered."
+#| fig-alt: "The paired violin plot shows the ratings of `DIETFACTOR6` on a scale of 1 to 5, with “Rating” as the y-axis. Each dot represents a response. Pre-survey responses are on the green violin on the left, and post-survey responses are on the blue violin on the right. Each gray line represents one person and connects their pre-survey and post-survey ratings."
+
+DIETFACTOR6_matched_long <- DIETFACTOR6_matched |>
+  select(PASSWORD, DIETFACTOR6_PRE, DIETFACTOR6_POST) |>
+  pivot_longer(cols = -PASSWORD, names_to = "TIME", values_to = "DIETFACTOR6", names_prefix = "DIETFACTOR6_") |>
+  mutate(TIME = factor(TIME, levels = c("PRE", "POST")))
+
+plot6_DIETFACTOR6_prepost_paired <- ggplot(DIETFACTOR6_matched_long, aes(x = TIME, y = DIETFACTOR6)) +
+  geom_line(aes(group = PASSWORD), color = "gray60", alpha = 0.5, position = pos) +
+  geom_violin(aes(fill = TIME), alpha = 0.5, show.legend = FALSE) +
+  geom_boxplot(width = 0.12, outlier.shape = NA) +
+  geom_point(alpha = 0.4, size = 1.2) +
+  geom_quasirandom(width = 0.2, alpha = 0.7) +
+  scale_y_continuous(breaks = 1:5, limits = c(1, 5)) +
+  scale_fill_manual(values = c("PRE" = "#69a84f", "POST" = "#1155ccff")) +
+  labs(x = NULL, y = "Rating",
+       title = "DIETFACTOR6 Rating Before and After the Intervention") +
+  theme_bw(base_size = 13)
+ggsave("plots/plot6_DIETFACTOR6_paired_violin_plot.png", width = 8, height = 5, dpi = 300)
+
+plot6_DIETFACTOR6_prepost_paired
+
+#source: The Quantitative Playbook for R (McCarty, 2026), Compare 1 Group, Pre/Post
+#explanation: creating a paired violin plot depicting DIETFACTOR6 ratings
+```

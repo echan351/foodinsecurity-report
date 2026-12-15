@@ -1,0 +1,309 @@
+---
+title: "Read Me"
+subtitle: "Perceived Determinants of Diet Quality Among College Students in New York" 
+author:
+  - name: Elizabeth Chan
+abstract: |
+  *Background:* This readme file was generated on 2026-11-24 by Elizabeth Chan.
+editor: 
+  markdown: 
+    wrap: 72
+---
+
+# GENERAL INFORMATION
+
+## Principal Investigator Information
+
+Name: Shane McCarty
+
+ORCID: 0000-0001-8930-7049
+
+Institution: Binghamton University
+
+Email: smccarty1\@binghamton.edu
+
+## Data set
+
+- Title of data set: 2026 Food Security Survey
+
+<!-- -->
+
+- Date of data collection: 2026-09-16 to 2026-10-08
+
+- Geographic location of data collection: Binghamton University
+
+- Information about funding sources that supported the collection of the
+  data: First-year Research Immersion (FRI) program, Binghamton
+  University
+
+# SHARING/ACCESS INFORMATION
+
+- Licenses/restrictions placed on the data: No restrictions
+- Links to publications that cite or use the data:
+  <https://elizabethchan.quarto.pub/foodinsecurity-report/>
+- Was data derived from another source? No
+
+# FILES
+
+| File Type | Source | Details | Provided |
+|------------------|------------------|------------------|------------------|
+| Data | `data/data.csv` | full data set | Yes |
+| Data | `data/cleandata.csv` | all data needed for project | Yes |
+| Data | `data/mydata.csv` | cleaned data | Yes |
+| **R Script** | `scripts/install.R` | install packages | Yes |
+| **R Script** | `scripts/clean.R` | cleaning procedures to produce `mydata` | Yes |
+| Quarto Markdown Document | `quarto/Wilcoxon.qmd` | original report with Wilcoxon signed-rank test | Yes |
+| Quarto Markdown Document | `quarto/Chan_finalreport.qmd` | final manuscript | Yes |
+| Quarto Markdown Document | `quarto/poster.qmd` | poster of the results | Yes |
+
+```{mermaid}
+flowchart TD
+    A[data.csv] --> B[cleandata.csv]
+    B --> C[mydata.csv]
+    C --> D[Wilcoxon.qmd]
+    D --> E[Chan_finalreport.qmd]
+    E --> F[poster.qmd]
+    
+    %% Styling
+    classDef dataFile fill:#e1f5fe,stroke:#0277bd,stroke-width:2px
+    classDef rScript fill:#f3e5f5,stroke:#7b1fa2,stroke-width:2px
+    classDef qmdFile fill:#e8f5e8,stroke:#2e7d32,stroke-width:2px
+    classDef finalOutput fill:#fff3e0,stroke:#f57c00,stroke-width:2px
+    
+    class A,C dataFile
+    class B rScript
+    class D,E qmdFile
+    class F,G,H,I finalOutput
+```
+
+**Documentation**
+
+`readme.qmd`
+
+:   *documentation for the project*
+
+**Data Files and Dataframes**
+
+`🔢 data.csv` and `data`
+
+:   *raw data and original dataframe*
+
+`🔢 mydata`
+
+:   *dataframe used for all analyses*
+
+**Core R Scripts**
+
+📦 `install.R`
+
+:   *installing R packages*
+
+🧹 `clean.R`
+
+:   *cleaning of raw data*
+
+**Analysis Reports**
+
+📊 `Wilcoxon.qmd`
+
+:   *Wilcoxon signed-rank test and plots*
+
+:   - Six Wilcoxon signed-rank tests were conducted and six paired
+      violin plots were created for the six diet factors.
+
+**Publication Materials**
+
+📝 `Chan_finalreport.qmd`
+
+:   *contains all tests and plots for manuscript*
+
+    Statistical tests:
+
+    - Wilcoxon signed-rank test
+
+:   Figures:
+
+    - Fig 1: `DIETFACTOR1`, (Pre vs. Post)
+
+    - Fig 2: `DIETFACTOR2`, (Pre vs. Post)
+
+    - Fig 3: `DIETFACTOR3`, (Pre vs. Post)
+
+    - Fig 4: `DIETFACTOR4`, (Pre vs. Post)
+
+    - Fig 5: `DIETFACTOR5`, (Pre vs. Post)
+
+    - Fig 6: `DIETFACTOR6`, (Pre vs. Post)
+
+**Communication Materials**
+
+🖼️ `poster.qmd`
+
+:   *research poster*
+
+***Data workflow using files***
+
+- `install.R` —\> `clean.R` —\> `Wilcoxon.qmd` —\>
+  `Chan_finalreport.qmd`
+
+  - This workflow was used to produce the final manuscript.
+
+- `Chan_finalreport.qmd` —\> `poster.qmd`
+
+  - The manuscript was converted into a poster format
+
+- Are there multiple versions of the dataset? No.
+
+# METHODOLOGICAL INFORMATION
+
+## Description of methods used for collection/generation of data:
+
+<https://elizabethchan.quarto.pub/foodinsecurity-report/>
+
+## Methods for processing the data:
+
+The Qualtrics survey was administered at Binghamton University,
+resulting in 48 participants who completed the survey.
+
+## Instrument- or software-specific information needed to interpret the data:
+
+Software used: RStudio Version 2026.08.2+200
+
+Packages used: `readxl`, `tidyverse`, `naniar`, `psych`, `knitr`, `see`,
+`rstatix`, `ggbeeswarm`
+
+### Sociodemographics
+
+`AGE`
+
+:   What is your age? (enter a whole number) 
+
+`GENDER`
+
+:   Which of the following terms best describes your current gender
+    identity?
+
+    o Girl or woman  (0) 
+
+    o Boy or man  (1) 
+
+    o Nonbinary, genderfluid, or genderqueer  (2) 
+
+    o Not sure or questioning  (3) 
+
+    o ⊗Don't know  (-50) 
+
+    o ⊗Decline  (-99)
+
+`RACIALIZED`
+
+:   What is your racial/ethnic identity? (select all that apply)
+
+:   ▢        American Indian or Alaska Native  (1) 
+
+    ▢        Asian  (2)
+
+    ▢        Black or African American  (3) 
+
+    ▢        Hispanic or Latine  (4) 
+
+    ▢        Middle Eastern or North African  (5) 
+
+    ▢        Native Hawaiian or Pacific Islander  (6) 
+
+    ▢        White  (7)
+
+    ▢        Other  (8)
+    \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
+
+    ▢        ⊗Prefer not to say  (-99)
+
+`SOCIALSTATUS`
+
+:   Think of a 10-runged ladder as representing where people stand in
+    the United States. At the top of the ladder are the people who are
+    the best off—those who have the most money, the most education, and
+    the most respected jobs. At the bottom are the people who are the
+    worst off—those who have the least money, the least education, the
+    least respected jobs, or no job. The higher up you are on this
+    ladder, the closer you are to the people at the very top; the lower
+    you are, the closer you are to the people at the very bottom. Where
+    would you place yourself on this ladder? Select the value
+    corresponding to the rung on which you would place you or your
+    family/household (1 = lowest rung, 10 = highest rung).    
+
+    o 10  (10) 
+
+    o 9  (9) 
+
+    o 8  (8) 
+
+    o 7  (7) 
+
+    o 6  (6) 
+
+    o 5  (5) 
+
+    o 4  (4) 
+
+    o 3  (3) 
+
+    o 2  (2) 
+
+    o 1  (1)
+    
+    o ⊗PPrefer not to say (-99)
+
+### Perceived Importance
+
+:   On a scale of 1 to 5, rate the items below based on how important
+    you think they are in determining how healthy a person eats. 
+
+    o Not important  (1) 
+
+    o A little important  (2) 
+
+    o Somewhat important  (3) 
+
+    o Important  (4) 
+
+    o Very important  (5) 
+
+`DIETFACTOR1`
+
+:   Availability of and access to places to get food
+
+`DIETFACTOR2`
+
+:   Motivation to eat healthy
+
+`DIETFACTOR3`
+
+:   Nutrition knowledge
+
+`DIETFACTOR4`
+
+:   Personal food preferences
+
+`DIETFACTOR5`
+
+:   Racial discrimination
+
+`DIETFACTOR6`
+
+:   Socioeconomic status
+
+# DATA-SPECIFIC INFORMATION FOR: `mydata.csv`
+
+- Number of variables: 37
+- Number of cases/rows: 68
+- Variable List: `ResponseId`, `CONSENT`, `PASSWORD`, `TIME_01`,
+  `AGE`,`GENDER`,`RACIALIZED`,`SOCIALSTATUS`,`HEALTHSTATUS`,`HEALTHSTATUS_MENT`,`HOUSING_CAT`,`HOUSING_OFF`,`DINH`,`PERCEPTION`,`DDISTANCE`,`PROXIMITY`,`DIET_QUAL`,`DIETFACTOR`,`DEF_QUAL`,`AWARENESS_QUAL`,`FI`,`NUTRITION`,`RELIGION_QUAL`,`MORAL_QUAL`,`ALLERGY_QUAL`,`ADDITION_QUAL`,`BARRIERS_QUAL`,`PANTRY`,`ADVOCACY`,`ADVOCACY_QUAL`,`STIGMA_FOOD`,`WORKSHOP_01_PRE`, `BEHAVE_QUAL_POST`,
+  `FEEDBACK_QUAL_POST`, `VCHANGE_QUAL_POST`, `CHARTWELL_QUAL_POST`,
+  `CHECK`
+
+## Source
+
+This readme.qmd is adapted from a *Readme Template* *for* *Data*:
+Kozlowski, Wendy. (2025) Readme Template for Data. Cornell University
+eCommons Repository. https://doi.org/10.7298/mhns-zm71
